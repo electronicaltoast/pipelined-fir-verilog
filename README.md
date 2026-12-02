@@ -1,11 +1,11 @@
 # Pipelined 16-Tap Fixed-Point (Q1.15) FIR Filter Accelerator
 
-A parameterized, synthesizable **Transposed-Form Finite Impulse Response (FIR)** low-pass filter implemented in Verilog HDL and verified against a bit-exact Python/NumPy golden reference model. Designed and benchmarked on a **Xilinx Artix-7 (`xc7a35tcpg236-1`)** FPGA in Vivado.
+A parameterized, synthesizable **Transposed-Form Finite Impulse Response (FIR)** low-pass filter implemented in Verilog HDL and verified against a bit-exact Python/NumPy golden reference model. Designed and benchmarked post-place-and-route on a **Xilinx Artix-7 (`xc7a35tcpg236-1`)** FPGA in Vivado.
 
 ## Key Architectural Highlights
-* **Constant $O(1)$ Critical Path:** Rearranging the direct-form convolution into a transposed multiply-accumulate chain breaks the 15-adder combinational tree into single DSP48E1 pipeline stages (`T_mult + T_add`), achieving **224.4 MHz** post-implementation clock frequency.
-* **Overflow-Safe Fixed-Point Datapath:** Uses signed **Q1.15** inputs/coefficients (`16-bit`), **Q2.30** full-precision products (`32-bit`), and **Q6.30** accumulators (`36-bit`, including $\lceil \log_2(16) \rceil = 4$ upper guard bits) before truncating `[30:15]` back to Q1.15.
-* **Zero-Logic Register Packing:** Infers dedicated **DSP48E1** slices on Xilinx 7-series silicon, absorbing pipeline accumulator registers directly into internal `PREG` slice registers.
+* **6.9× Clock Speedup via Constant $O(1)$ Critical Path:** Rearranging the direct-form convolution into a transposed multiply-accumulate chain breaks the 16-tap combinational adder tree (`32.7 MHz` baseline) into single DSP48E1 pipeline stages (`T_mult + T_add`), achieving **224.4 MHz** post-implementation clock frequency.
+* **Overflow-Safe Fixed-Point Datapath:** Uses signed **Q1.15** inputs and coefficients (`16-bit`), full-precision **Q2.30** products (`32-bit`), and **Q6.30** accumulators (`36-bit`, including $\lceil \log_2(16) \rceil = 4$ upper guard bits) before truncating `[30:15]` back to Q1.15.
+* **Zero-Fabric Register Packing:** Infers dedicated **DSP48E1** slices on Xilinx 7-series silicon, absorbing pipeline accumulator registers directly into internal `PREG` slice registers.
 
 ## Hardware Architecture
 ![Transposed FIR Block Diagram](docs/block_diagram.png)
@@ -50,11 +50,3 @@ Implemented post-place-and-route on **Xilinx Artix-7 (`xc7a35tcpg236-1`, Digilen
 ├── sim/                    # Stimulus and captured RTL output vectors (.mem)
 └── tb/
     └── tb_fir.v            # Self-logging cycle-accurate Verilog testbench
-
-## FPGA Synthesis & Timing Benchmarks
-Implemented post-place-and-route on **Xilinx Artix-7 (`xc7a35tcpg236-1`, Digilent Basys 3)** using **Xilinx Vivado**:
-
-| Architecture | LUTs (of 20,800) | Flip-Flops (of 41,600) | DSP48E1 (of 90) | Target Clock | WNS | Max Clock ($f_{\max}$) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Unpipelined Direct Form (Baseline) | 184 | 274 | 16 | 5.000 ns | -5.820 ns | **92.4 MHz** |
-| **Pipelined Transposed Form (Ours)** | **9** | **19** | **16** | **5.000 ns** | **+0.544 ns** | **224.4 MHz** |
